@@ -1,0 +1,42 @@
+name: 'Claude PR Reviewer'
+description: 'Automated code review using Claude AI'
+
+inputs:
+  anthropic_api_key:
+    description: 'Anthropic API key'
+    required: true
+  github_token:
+    description: 'GitHub token for posting reviews'
+    required: false
+    default: ${{ github.token }}
+  config_path:
+    description: 'Path to config file relative to repo root'
+    required: false
+    default: '.github/claude-review.yml'
+  model:
+    description: 'Claude model to use'
+    required: false
+    default: 'claude-opus-4-6'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+
+    - name: Install dependencies
+      shell: bash
+      run: pip install -r ${{ github.action_path }}/requirements.txt
+
+    - name: Run Claude review
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic_api_key }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        CONFIG_PATH: ${{ inputs.config_path }}
+        CLAUDE_MODEL: ${{ inputs.model }}
+      run: python ${{ github.action_path }}/review.py
